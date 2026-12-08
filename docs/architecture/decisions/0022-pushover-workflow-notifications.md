@@ -1,6 +1,6 @@
 # ADR-0022: Pushover Workflow Notifications
 
-**Status**: Accepted
+**Status**: Accepted, amended by [ADR-0029](0029-records-for-success-pushover-for-failures.md) (2026-12-08: success is a record, not a push)
 
 **Date**: 2025-11-22
 
