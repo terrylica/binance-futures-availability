@@ -4,7 +4,7 @@
 Every outcome becomes one record in the owner's records store (a Firestore ``events`` document, the
 same schema the owner's other writers use). Pushover is kept only for what needs attention:
 
-- failure or cancellation: paged, as before;
+- failure or cancellation: paged when the previous completed run did not already page (page on change);
 - success right after a run that paged: a "recovered" push, paired with that page;
 - routine success: a record only, no push.
 
@@ -99,8 +99,14 @@ def _lines(*pairs: tuple[str, str | None]) -> str:
 
 
 def pushover_notice(env: Mapping[str, str], previous: str | None) -> tuple[str, str, str] | None:
-    """(title, message, sound) to push, or None for a routine success (record only). The run link
-    travels in Pushover's url field (send_pushover), so the body keeps to what the preview shows."""
+    """(title, message, sound) to push, or None when the run is a record only.
+
+    Pages on change (owner's rule, 2026-12-06): a failure or cancellation pages only when the previous
+    completed run did not already page; a repeat of a paged state is a record only. The first
+    success after a paged run sends "Recovered", paired with that page. When the previous run is
+    unknown (lookup failed, or no earlier run) a failure pages: missing a page is worse than a
+    duplicate. The run link travels in Pushover's url field (send_pushover), so the body keeps to
+    what the preview shows."""
     status = env.get("JOB_STATUS", "")
     latest = env.get("LATEST_DATE") or None
     validation = env.get("VALIDATION_STATUS") or None
@@ -112,6 +118,8 @@ def pushover_notice(env: Mapping[str, str], previous: str | None) -> tuple[str, 
             ("Recovered after", previous), ("Database date", latest), ("Validation", validation)
         )
         return f"✅ DB Update Recovered {latest or ''}".rstrip(), body, "toy_story"
+    if previous in PAGED_CONCLUSIONS:
+        return None
     if status == "failure":
         body = _lines(("Validation", validation), ("Latest date", latest), ("Trigger", trigger))
         return "❌ DB Update Failed", f"Workflow failed\n{body}".rstrip(), "alien"
@@ -358,7 +366,12 @@ def main(
         except Exception as e:
             warn(f"Pushover error: {e}")
     else:
-        print("Routine success: record only, no Pushover")
+        why = (
+            f"previous run ({previous}) already paged"
+            if previous in PAGED_CONCLUSIONS
+            else "routine success"
+        )
+        print(f"No Pushover ({why}): record only")
 
     event = build_event(
         env, now=now or dt.datetime.now(dt.UTC), started_at=started, previous=previous, paged=paged

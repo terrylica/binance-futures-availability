@@ -170,6 +170,56 @@ class TestRoutingByOutcome:
         assert fake.to("api.pushover.net") == []
 
 
+class TestPageOnChange:
+    """Owner's rule (2026-12-06): a failure pages only when it changes the state."""
+
+    @pytest.mark.parametrize("status", ["failure", "cancelled"])
+    @pytest.mark.parametrize("previous", ["failure", "cancelled", "timed_out", "startup_failure"])
+    def test_repeat_of_a_paged_state_is_a_record_only(self, status, previous, capsys):
+        fake = run({"JOB_STATUS": status}, previous=previous)
+        assert fake.to("api.pushover.net") == []
+        extra = committed_event(fake)["fields"]["extra"]["mapValue"]["fields"]
+        assert extra["paged"] == {"booleanValue": False}
+        assert extra["previous_conclusion"] == {"stringValue": previous}
+        assert "already paged" in capsys.readouterr().out
+
+    @pytest.mark.parametrize("previous", ["success", "skipped", "neutral"])
+    def test_failure_after_a_run_that_did_not_page_pages(self, previous):
+        fake = run({"JOB_STATUS": "failure"}, previous=previous)
+        assert pushover_form(fake)["title"] == "❌ DB Update Failed"
+
+    def test_failure_with_no_previous_run_pages(self):
+        fake = run({"JOB_STATUS": "failure"}, previous=None)
+        assert len(fake.to("api.pushover.net")) == 1
+
+    def test_failure_pages_when_the_previous_run_is_unknown(self):
+        fake = run({"JOB_STATUS": "failure"}, previous="failure", runs_status=500)
+        assert len(fake.to("api.pushover.net")) == 1
+
+    def test_a_failing_streak_pages_once_and_recovers_once(self):
+        sequence = [
+            ("success", "success"),
+            ("failure", "success"),
+            ("failure", "failure"),
+            ("cancelled", "failure"),
+            ("success", "cancelled"),
+            ("success", "success"),
+        ]
+        pushes = []
+        for status, previous in sequence:
+            fake = run({"JOB_STATUS": status}, previous=previous)
+            pushes.append(pushover_form(fake)["title"] if fake.to("api.pushover.net") else None)
+            assert len(fake.to("documents:commit")) == 1  # every run is recorded
+        assert pushes == [
+            None,
+            "❌ DB Update Failed",
+            None,
+            None,
+            "✅ DB Update Recovered 2026-12-07",
+            None,
+        ]
+
+
 class TestRecordWrite:
     def test_credential_exchange_uses_the_oidc_token_and_provider(self):
         fake = run({"JOB_STATUS": "success"})

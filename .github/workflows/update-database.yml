@@ -550,9 +550,10 @@ jobs:
       # ============================================================================
       # NOTIFY: Record every outcome; Pushover only for failures and recoveries (ADR-0029)
       # ============================================================================
-      # Routine success is a record in the owner's records store, never a push. A failure or
-      # cancellation pages (and is recorded); the first success after a paged run sends a
-      # "recovered" push paired with that page. Best effort: this step never fails the job.
+      # Every run is a record in the owner's records store. A failure or cancellation pages only
+      # when the previous completed run did not already page (page on change); the first success
+      # after a paged run sends a "recovered" push paired with that page. Routine success never
+      # pushes. Best effort: this step never fails the job.
       # System python3 (stdlib only), so the page still goes out when the uv setup failed.
 
       - name: Report run outcome
