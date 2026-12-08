@@ -6,7 +6,7 @@ Daily availability (and 1d-kline volume) of every Binance USDT-M perpetual on Bi
 
 - **Decisions**: [`docs/architecture/decisions/`](docs/architecture/decisions/) (MADR; the newest supersede older ones; read the relevant ADR before changing behavior). Start with [ADR-0028](docs/architecture/decisions/0028-upsert-integrity-and-volume-collection.md).
 - **Schema SSoT**: [`src/binance_futures_availability/database/schema.py`](src/binance_futures_availability/database/schema.py), documented in [`docs/schema/availability-database.schema.json`](docs/schema/availability-database.schema.json)
-- **Pipeline**: [`.github/workflows/update-database.yml`](.github/workflows/update-database.yml), daily 03:00 UTC: discover symbols → probe a 20-day lookback → fill volume → validate → rankings → publish → Pushover
+- **Pipeline**: [`.github/workflows/update-database.yml`](.github/workflows/update-database.yml), daily 03:00 UTC: discover symbols → probe a 20-day lookback → fill volume → validate → rankings → publish → report (a record for every outcome; Pushover only for failures and recoveries, ADR-0029)
 - **Architecture**: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) · **Operations**: [`docs/operations/`](docs/operations/) · **Troubleshooting**: [`docs/guides/TROUBLESHOOTING.md`](docs/guides/TROUBLESHOOTING.md)
 
 ## Local gate (run before every push)

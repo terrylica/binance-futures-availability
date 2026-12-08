@@ -73,7 +73,7 @@ The binance-futures-availability system tracks daily availability of USDT perpet
 | Validation   | Database            | Warnings (info only) | ADR-0003 |
 | Rankings     | Database            | Parquet snapshots    | ADR-0013 |
 | Release      | Database            | GitHub Release       | ADR-0009 |
-| Notification | Status              | Pushover alert       | ADR-0022 |
+| Notification | Status              | Record; Pushover on failure/recovery | ADR-0029 |
 
 ## Runtime Control Flow
 
@@ -220,7 +220,7 @@ src/binance_futures_availability/
 - [ADR-0010](decisions/0010-dynamic-symbol-discovery.md): Dynamic Symbol Discovery
 - [ADR-0011](decisions/0011-20day-lookback-reliability.md): 20-Day Lookback Reliability
 - [ADR-0013](decisions/0013-volume-rankings-timeseries.md): Volume Rankings Timeseries
-- [ADR-0022](decisions/0022-pushover-workflow-notifications.md): Pushover Notifications
+- [ADR-0022](decisions/0022-pushover-workflow-notifications.md): Pushover Notifications (amended by [ADR-0029](decisions/0029-records-for-success-pushover-for-failures.md): records for success)
 - [ADR-0025](decisions/0025-system-architecture-documentation.md): This Documentation
 
 ### Operational Guides

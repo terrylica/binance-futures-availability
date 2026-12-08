@@ -36,6 +36,8 @@ on:
 permissions:
   contents: write  # For creating releases and pushing database
   pull-requests: write  # For creating PR comments (optional notifications)
+  actions: read  # report_run.py: the previous run's conclusion, for the "recovered" notice (ADR-0029)
+  id-token: write  # report_run.py: GitHub OIDC token, the keyless credential of the records writer (ADR-0029)
 
 jobs:
   update-database:
@@ -546,10 +548,15 @@ jobs:
           EOF
 
       # ============================================================================
-      # NOTIFY: Send Pushover notification (ADR-0022)
+      # NOTIFY: Record every outcome; Pushover only for failures and recoveries (ADR-0029)
       # ============================================================================
+      # Every run is a record in the owner's records store. A failure or cancellation pages only
+      # when the previous completed run did not already page (page on change); the first success
+      # after a paged run sends a "recovered" push paired with that page. Routine success never
+      # pushes. Best effort: this step never fails the job.
+      # System python3 (stdlib only), so the page still goes out when the uv setup failed.
 
-      - name: Send Pushover Notification
+      - name: Report run outcome
         if: always()  # Run on all statuses (success/failure/cancelled)
         env:
           # Pushover credentials (synced from Doppler GitHub App, notifications/prd).
@@ -557,83 +564,24 @@ jobs:
           # claude_code channel. Token lives in Doppler PUSHOVER_APP_TOKEN_BINANCE_FUTURES.
           PUSHOVER_API_TOKEN: ${{ secrets.PUSHOVER_APP_TOKEN_BINANCE_FUTURES }}
           PUSHOVER_USER_KEY: ${{ secrets.PUSHOVER_USER_KEY }}
+          # Records store: repository variables, not secrets (the credential is the job's OIDC
+          # token). Unset → the record is skipped with a warning annotation.
+          RECORDS_GCP_PROJECT: ${{ vars.RECORDS_GCP_PROJECT }}
+          RECORDS_WIF_PROVIDER: ${{ vars.RECORDS_WIF_PROVIDER }}
+          RECORDS_AREA: ${{ vars.RECORDS_AREA }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Workflow context
           JOB_STATUS: ${{ job.status }}
-          WORKFLOW_NAME: ${{ github.workflow }}
-          LATEST_DATE: ${{ steps.stats.outputs.latest_date || 'N/A' }}
-          TOTAL_RECORDS: ${{ steps.stats.outputs.total_records || 'N/A' }}
-          AVAILABLE_COUNT: ${{ steps.stats.outputs.available_count || 'N/A' }}
-          UNAVAILABLE_COUNT: ${{ steps.stats.outputs.unavailable_count || 'N/A' }}
+          LATEST_DATE: ${{ steps.stats.outputs.latest_date }}
+          TOTAL_RECORDS: ${{ steps.stats.outputs.total_records }}
+          AVAILABLE_COUNT: ${{ steps.stats.outputs.available_count }}
+          UNAVAILABLE_COUNT: ${{ steps.stats.outputs.unavailable_count }}
           VALIDATION_STATUS: ${{ steps.validate.outputs.validation_passed == 'true' && 'Passed' || 'Failed' }}
-          RANKINGS_GENERATED: ${{ steps.generate_rankings.outputs.rankings_generated || 'false' }}
-          RANKINGS_ROWS: ${{ steps.generate_rankings.outputs.rankings_rows || '0' }}
+          RANKINGS_GENERATED: ${{ steps.generate_rankings.outputs.rankings_generated }}
+          RANKINGS_ROWS: ${{ steps.generate_rankings.outputs.rankings_rows }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TRIGGER: ${{ github.event_name }}
-        run: |
-          # Determine notification details based on job status
-          if [ "$JOB_STATUS" = "success" ]; then
-            TITLE="✅ Binance Futures DB Updated"
-            SOUND="toy_story"
-
-            if [ "$RANKINGS_GENERATED" = "true" ]; then
-              RANKINGS_STATUS="✅ Generated ($RANKINGS_ROWS symbols)"
-            else
-              RANKINGS_STATUS="⚠️ Failed (non-blocking)"
-            fi
-
-            MESSAGE="Database Update: $LATEST_DATE
-
-          📊 Stats:
-          - Records: $TOTAL_RECORDS
-          - Available: $AVAILABLE_COUNT
-          - Unavailable: $UNAVAILABLE_COUNT
-          - Validation: $VALIDATION_STATUS
-
-          📈 Volume Rankings: $RANKINGS_STATUS
-
-          🔗 View: $RUN_URL"
-
-          elif [ "$JOB_STATUS" = "failure" ]; then
-            TITLE="❌ DB Update Failed"
-            SOUND="alien"
-            MESSAGE="Workflow Failed
-
-          Status: $VALIDATION_STATUS
-          Latest Date: $LATEST_DATE
-          Trigger: $TRIGGER
-
-          🔗 Check logs: $RUN_URL"
-
-          else
-            # Cancelled
-            TITLE="⚠️ DB Update Cancelled"
-            SOUND="mechanical"
-            MESSAGE="Workflow was manually cancelled
-
-          Trigger: $TRIGGER
-
-          🔗 View: $RUN_URL"
-          fi
-
-          # Send Pushover notification
-          HTTP_CODE=$(curl -s -w "%{http_code}" -o /tmp/pushover_response.json \
-            --form-string "token=$PUSHOVER_API_TOKEN" \
-            --form-string "user=$PUSHOVER_USER_KEY" \
-            --form-string "title=$TITLE" \
-            --form-string "message=$MESSAGE" \
-            --form-string "sound=$SOUND" \
-            --form-string "priority=0" \
-            https://api.pushover.net/1/messages.json)
-
-          if [ "$HTTP_CODE" -eq 200 ]; then
-            echo "✅ Pushover notification sent: $TITLE"
-            cat /tmp/pushover_response.json
-          else
-            echo "⚠️ Pushover notification failed (HTTP $HTTP_CODE)"
-            cat /tmp/pushover_response.json
-            # Non-blocking: don't fail workflow if notification fails
-            exit 0
-          fi
+        run: python3 .github/scripts/report_run.py
 
       # ============================================================================
       # CLEANUP: Remove temporary files
