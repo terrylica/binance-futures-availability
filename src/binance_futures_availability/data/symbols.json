@@ -1,13 +1,13 @@
 {
   "metadata": {
-    "discovery_date": "2026-12-08",
-    "last_discovery": "2026-12-08T17:50:37.779171+00:00",
+    "discovery_date": "2026-12-09",
+    "last_discovery": "2026-12-09T15:55:16.386105+00:00",
     "source": "S3 Vision bucket: s3://data.binance.vision/data/futures/um/daily/klines/",
     "discovery_method": "S3 XML API",
     "note": "Symbols with historical data availability on S3 Vision (auto-updated daily)",
-    "total_perpetual": 1045,
+    "total_perpetual": 1049,
     "total_delivery": 52,
-    "total_all": 1097
+    "total_all": 1101
   },
   "perpetual_symbols": [
     "0GUSDT",
@@ -95,11 +95,13 @@
     "AMZNUSDT",
     "ANCBUSD",
     "ANCUSDT",
+    "ANDDUSDT",
     "ANETUSDT",
     "ANIMEUSDT",
     "ANKRUSDT",
     "ANTHROPICUSDT",
     "ANTUSDT",
+    "ANUUUSDT",
     "APEBUSD",
     "APEUSDT",
     "API3USDT",
@@ -298,6 +300,7 @@
     "CYBERUSDT",
     "CYPHUSDT",
     "CYSUSDT",
+    "DAMDUSDT",
     "DAMUSDT",
     "DARUSDT",
     "DASHUSDT",
@@ -673,6 +676,7 @@
     "NUUSDT",
     "NVDAUSDT",
     "NVDLUSDT",
+    "NVDUSDT",
     "NVOUSDT",
     "NXPCUSDT",
     "OBOLUSDT",
