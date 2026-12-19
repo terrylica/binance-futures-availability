@@ -1,13 +1,13 @@
 {
   "metadata": {
-    "discovery_date": "2026-12-18",
-    "last_discovery": "2026-12-18T09:07:59.269505+00:00",
+    "discovery_date": "2026-12-19",
+    "last_discovery": "2026-12-19T08:52:56.092346+00:00",
     "source": "S3 Vision bucket: s3://data.binance.vision/data/futures/um/daily/klines/",
     "discovery_method": "S3 XML API",
     "note": "Symbols with historical data availability on S3 Vision (auto-updated daily)",
-    "total_perpetual": 1053,
+    "total_perpetual": 1057,
     "total_delivery": 52,
-    "total_all": 1105
+    "total_all": 1109
   },
   "perpetual_symbols": [
     "0GUSDT",
@@ -373,6 +373,7 @@
     "ETHWUSDT",
     "ETNUSDT",
     "EULUSDT",
+    "EURUSDUSDC",
     "EVAAUSDT",
     "EWJUSDT",
     "EWTUSDT",
@@ -420,6 +421,7 @@
     "GALBUSD",
     "GALUSDT",
     "GASUSDT",
+    "GBPUSDUSDC",
     "GDXUSDT",
     "GENIUSUSDT",
     "GEVUSDT",
@@ -773,6 +775,7 @@
     "RAVEUSDT",
     "RAYSOLUSDT",
     "RAYUSDT",
+    "RBLXUSDT",
     "RDDTUSDT",
     "RDNTUSDT",
     "RDWUSDT",
@@ -967,6 +970,7 @@
     "USDBRLUSDT",
     "USDCUSDT",
     "USDEXUSDT",
+    "USDJPYUSDC",
     "USELESSUSDT",
     "USTCUSDT",
     "USUALUSDT",
