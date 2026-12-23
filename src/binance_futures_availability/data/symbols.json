@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "discovery_date": "2026-12-22",
-    "last_discovery": "2026-12-22T09:49:15.516884+00:00",
+    "discovery_date": "2026-12-23",
+    "last_discovery": "2026-12-23T09:32:16.799799+00:00",
     "source": "S3 Vision bucket: s3://data.binance.vision/data/futures/um/daily/klines/",
     "discovery_method": "S3 XML API",
     "note": "Symbols with historical data availability on S3 Vision (auto-updated daily)",
